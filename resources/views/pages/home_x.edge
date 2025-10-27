@@ -1,0 +1,194 @@
+@layout.app({ title: "Accueil / X" })
+
+@slot('meta')
+<meta name="description" content="Home Timeline  X.">
+@endslot
+@slot('main')
+<div class="flex flex-col lg:flex-row min-h-screen bg-white text-black w-full">
+
+    <!-- Sidebar gauche -->
+    @!component('components/side_bar', { currentUser: auth.user })
+
+    <!-- Timeline centrale -->
+    <main class=" border-x border-gray-800 w-full bg-black max-w-2xl">
+        <div
+            class="p-4 border-b border-gray-700 sticky w-full backdrop-blur-lg top-0 z-20  overflow-x-auto lg:overflow-x-hidden cursor-pointer">
+            <nav>
+                <a href="#" class="hover:bg-gray-800 px-3 py-2 rounded transition duration-300 text-white">Pour vous</a>
+                <a href="#" class="hover:bg-gray-800 px-3 py-2 rounded transition duration-300 text-white">Page de
+                    profil</a>
+                <a href="#"
+                    class="hover:bg-gray-800 px-3 py-2 rounded transition duration-300 text-white">E-commerce</a>
+                <a href="#"
+                    class="hover:bg-gray-800 px-3 py-2 rounded transition duration-300 text-white">Web-developer</a>
+            </nav>
+
+        </div>
+
+        <!-- Éditeur de tweet -->
+        <div class="p-4 border-b border-gray-800">
+            <form method="POST" action="{{route('postTweet')}}" enctype="multipart/form-data" class="space-y-4">
+                {{ csrfField() }}
+                <div class="flex space-x-3">
+                    <img src="{{user?.avatar }}" alt="avatar" class="w-12 h-12 rounded-full object-cover">
+                    <textarea name="content" rows="2" placeholder="What's happening?"
+                        class="w-full bg-transparent text-white placeholder-gray-500 focus:outline-none resize-none"></textarea>
+                </div>
+                <div class="flex gap-4 text-lg ">
+                    <input type="file" id="tweet-image" name="media" class="hidden" />
+                    <label for="tweet-image" class="mt-2  text-blue-500 cursor-pointer"><i
+                            class="fa-solid fa-image"></i></label>
+                    <a href="" class="text-blue-500 mt-2 cursor-pointer"><i class="fa-solid fa-face-smile"></i></a>
+                    <a href="" class="text-blue-500 mt-2 cursor-pointer"><i class="fa-solid fa-house"></i></a>
+                    <a href="" class="text-blue-500 mt-2 cursor-pointer"><i class="fa-solid fa-location-dot"></i></a>
+                    <a href="" class="text-blue-500 mt-2 cursor-pointer"><i class="fa-solid fa-square-binary"></i></a>
+                </div>
+
+                <div class="flex justify-end">
+                    <button
+                        class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-6 rounded-full transition">
+                        Post
+                    </button>
+                </div>
+            </form>
+        </div>
+        <!-- Liste des tweets -->
+        <div id="tweetList">
+            @each(tweet in tweets)
+            <div class="border-b border-gray-800 p-4 hover:bg-gray-950 transition">
+                <div class="flex space-x-3">
+
+
+                    <a href="{{ route('profil.show', { id: tweet.user.id }) }}">
+                        <img src="{{ tweet.user.avatar }}" alt="avatar" class="w-10 h-10 rounded-full object-cover">
+                    </a>
+
+
+
+                    <div class="flex-1">
+                        <div class="flex justify-between space-x-2">
+                            <div class="flex items-center gap-2">
+
+                                <a href="{{ route('profil.show', { id: tweet.user.id }) }}"
+                                    class="flex items-center gap-2">
+                                    <p class="font-semibold text-white hover:underline">{{ tweet.user.name }}</p>
+                                    <span class="text-gray-500 text-sm">{{ tweet.user.pseudo }} · {{
+                                        tweet.createdAt.toRelative() }}</span>
+                                </a>
+                            </div>
+                            <div>
+                                <button type="button"
+                                    onclick="document.getElementById('info-modal-{{ tweet.id }}').showModal()"
+                                    class="hover:text-red-500 text-white">
+                                    <i class="fa-regular fa-comment-dots"></i>
+                                </button>
+
+                                <dialog id="info-modal-{{ tweet.id }}"
+                                    class="p-6 rounded-xl bg-white text-white max-w-md">
+                                    <form action="{{ route('tweets.delete', { id: tweet.id }) }}" method="POST">
+                                        {{ csrfField() }}
+
+
+                                        <div class="flex flex-col justify-center mt-4 gap-2">
+                                            <p class="mb-2 text-sm text-gray-400">voulez-vous vraiment supprimer ce
+                                                tweet ? </p>
+                                            <div class="mb-4">
+                                                <button type="submit" class="px-3 py-1 text-black hover:text-red-500">
+                                                    supprimer
+                                                </button>
+                                                <button type="button" onclick="this.closest('dialog').close()"
+                                                    class="px-3 py-1 text-gray-400 hover:text-blue-500">
+                                                    Annuler
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+                                    </form>
+                                </dialog>
+                            </div>
+                        </div>
+                        <p class="mt-1 text-gray-200">{{ tweet.content }}</p>
+
+                        <!-- Afficher le média si présent -->
+                        @if(tweet.mediaUrl)
+                        <div class="mt-2">
+                            <img src="/uploads/tweets/{{ tweet.mediaUrl.split('/').pop() }}" alt="media"
+                                class="w-full rounded-lg object-cover max-h-85">
+                            @endif
+                            <div class="flex justify-between text-gray-500 text-sm mt-3 max-w-xs">
+                                <button type="button"
+                                    onclick="document.getElementById('reply-modal-{{ tweet.id }}').showModal()"
+                                    class="hover:text-blue-400">
+                                    <i class="fa-regular fa-comment"></i>
+                                </button>
+                                <!-- Modal réponse -->
+                                <dialog id="reply-modal-{{ tweet.id }}"
+                                    class="p-6 rounded-xl bg-white text-white max-w-md">
+                                    <form action="{{ route('tweets.reply', { id: tweet.id }) }}" method="POST">
+                                        {{ csrfField() }}
+                                        <p class="mb-2 text-sm text-gray-400">Répondre à {{ tweet.user.name }}</p>
+                                        <textarea name="content"
+                                            class="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            rows="3" placeholder="Écrivez votre réponse..."></textarea>
+                                        <div class="flex flex-col justify-center mt-4 gap-2">
+                                            <div class="mb-4">
+                                                <button type="button" onclick="this.closest('dialog').close()"
+                                                    class="px-3 py-1 text-gray-400 hover:text-blue-500">
+                                                    Annuler
+                                                </button>
+                                                <button type="submit"
+                                                    class="px-4 py-1 bg-blue-500 rounded-lg hover:bg-blue-600">
+                                                    Répondre
+                                                </button>
+                                            </div>
+                                            <div>
+                                                @if(tweet.replies && tweet.replies.length)
+                                                <div class="space-y-2">
+                                                    @each(reply in tweet.replies)
+                                                    <div>
+                                                        <p class="text-sm text-gray-400">{{ reply.user.name }} — {{
+                                                            reply.createdAt.toRelative() }} </p>
+                                                        <p class="text-black">{{ reply.content }}</p>
+                                                    </div>
+                                                    @endeach
+                                                </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </form>
+                                </dialog>
+                                <!-- Retweet simple -->
+                                <form action="{{ route('tweet.retweet', { id: tweet.id }) }}" method="POST">
+                                    {{ csrfField() }}
+                                    <button type="submit" class="hover:text-green-400">
+                                        <i class="fa-solid fa-retweet"></i> {{ tweet.replies.length }}
+                                    </button>
+                                </form>
+                                {{-- like --}}
+                                <form action="{{ route('tweets.like', { id: tweet.id }) }}" method="POST">
+                                    {{ csrfField() }}
+                                    <button class="flex items-center space-x-1 hover:text-pink-500">
+                                        <i class="fa-regular fa-heart"></i>
+                                        <span class="text-pink-500">{{ tweet.likes.length }}</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @end
+            </div>
+    </main>
+    @!component('components/side_bar_rigth')
+</div>
+<!-- Mobile bottom nav -->
+<nav
+    class="fixed bottom-0 left-0 right-0 bg-black border-t border-gray-800 flex justify-around py-3 text-gray-400 md:hidden">
+    <a href="#" class="hover:text-blue-400"><i class="fa-solid fa-house text-lg"></i></a>
+    <a href="#" class="hover:text-blue-400"><i class="fa-solid fa-magnifying-glass text-lg"></i></a>
+    <a href="#" class="hover:text-blue-400"><i class="fa-regular fa-bell text-lg"></i></a>
+    <a href="#" class="hover:text-blue-400"><i class="fa-regular fa-envelope text-lg"></i></a>
+</nav>
+@endslot
+@end
